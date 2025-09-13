@@ -1,0 +1,103 @@
+<canvas></canvas>
+
+<style>
+  canvas {
+    filter: hue-rotate(var(--hue-rotate, 290deg));
+  }
+</style>
+
+<script>
+  import { $, baseUrl } from '@/utils/functions';
+  import gsap from 'gsap';
+  import { Pane } from 'tweakpane';
+  const canvas = $('canvas') as HTMLCanvasElement;
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  let widthCanvas = (canvas.width = window.innerWidth);
+  let heightCanvas = (canvas.height = window.innerHeight);
+  const img = new Image(124, 124);
+
+  const menu = new Pane();
+
+  const PARAMS = {
+    hueRotate: 290,
+    deg: 88,
+    image: baseUrl('/assets/default.webp')
+  };
+  menu
+    .addBinding(PARAMS, 'hueRotate', { min: 0, max: 360 })
+    .on('change', ({ value }) => {
+      canvas.style.setProperty('--hue-rotate', `${value}deg`);
+    });
+  menu.addBinding(PARAMS, 'deg', { min: 0, max: 360 });
+  menu
+    .addBinding(PARAMS, 'image', {
+      options: {
+        default: baseUrl('/assets/default.webp'),
+        image2: baseUrl('/assets/image2.png'),
+        image3: baseUrl('/assets/image3.png'),
+      }
+    })
+    .on('change', ({ value }) => {
+      img.src = value;
+    });
+
+  // img.src = baseUrl('/assets/two-circles.webp');
+  img.src = PARAMS.image
+
+  function resize() {
+    widthCanvas = canvas.width = window.innerWidth;
+    heightCanvas = canvas.height = window.innerHeight;
+  }
+
+  window.addEventListener('resize', resize);
+
+  interface Parts {
+    x: number;
+    y: number;
+    tween?: gsap.core.Tween;
+  }
+
+  const NUM_OF_PARTS = 333;
+  const parts: Parts[] = Array(NUM_OF_PARTS).fill({});
+
+  img.onload = () => {
+    const maxDistanceX = 100;
+    const maxDistanceY = 450;
+    const frequency = 6;
+
+    for (let i = 0; i < NUM_OF_PARTS; i++) {
+      parts[i] = {
+        x: -maxDistanceX,
+        y: gsap.utils.interpolate(-maxDistanceY, maxDistanceY, i / NUM_OF_PARTS)
+      };
+
+      parts[i].tween = gsap
+        .to(parts[i], {
+          duration: 1.5,
+          ease: 'sine.inOut',
+          repeat: -1,
+          yoyo: true,
+          x: maxDistanceX
+        })
+        .progress((i / NUM_OF_PARTS) * frequency);
+    }
+  };
+
+  gsap.ticker.add(() => {
+    ctx.clearRect(0, 0, widthCanvas, heightCanvas);
+    parts.forEach(part => {
+      ctx.save();
+      ctx.translate(widthCanvas / 2, heightCanvas / 2);
+      ctx.rotate((PARAMS.deg * Math.PI) / 180);
+      ctx.drawImage(
+        img,
+        -img.width / 2 + part.x,
+        -img.height / 2 + part.y,
+        img.width,
+        img.height
+      );
+
+      ctx.restore();
+    });
+  });
+</script>
